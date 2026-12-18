@@ -3,6 +3,7 @@
 import { SUITS, KEYWORDS, RIVALS, FEATS, faceOf, otherFaceOf } from './cards.js';
 import { liveStats, currentHp } from './state.js';
 import { rivalIntent } from './ai.js';
+import { flipForecast } from './rules.js';
 
 const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -19,8 +20,8 @@ export function cardHtml(card, phase, opts = {}) {
     ${opts.unit?.shieldUp ? '<span class="shield-badge">🛡️ SHIELD</span>' : ''}
     <div class="top"><span class="cost" title="Energy cost">${card.cost}</span><span class="cname">${esc(card.name)}</span></div>
     <div class="art"><span class="sunmoon d">☀ DAY</span><span class="glyph">${card.glyph}</span><span class="sunmoon n">🌙 NIGHT</span></div>
-    <div class="face-line"><span>${phase === 'day' ? '☀' : '🌙'} ${live.atk}⚔ ${hp}♥</span><span class="kw">${kw}</span></div>
-    <div class="face-line other"><span>⇄ ${other.atk}⚔ ${other.hp}♥</span><span class="kw">${otherKw}</span></div>
+    <div class="face-line live"><span>${phase === 'day' ? '☀' : '🌙'} ${live.atk}⚔ ${hp}♥</span><span class="kw">${kw}</span></div>
+    <div class="face-line other"><span>⇄ ${phase === 'day' ? 'NIGHT' : 'DAY'} ${other.atk}⚔ ${other.hp}♥</span><span class="kw">${otherKw}</span></div>
     <div class="stats"><span class="atk" title="Attack">${live.atk}</span>
       <span class="suit-tag">${suit.shape} ${suit.label}</span>
       <span class="hp ${opts.unit && opts.unit.damage > 0 ? 'hurt' : ''}" title="Health">${hp}</span></div>
@@ -90,11 +91,23 @@ export function render(state, ui, progress) {
   $('inventory').innerHTML =
     `<b>🃏 24 two-faced cards</b><b>⚔️ 5 rivals</b><b>🏅 12 feats</b><b>★ ${progress.stars.reduce((a, b) => a + b, 0)}/15 stars</b>`;
   $('intent').innerHTML = `<h3>👁 RIVAL INTENT — COUNTER IT</h3>${esc(rivalIntent(state))}`;
+  const fc = flipForecast(state);
+  const fallText = [
+    ...fc.theirs.falls.map((n) => `☠ ${n} falls`),
+    ...fc.mine.falls.map((n) => `⚠ your ${n} falls`),
+  ].join(' · ');
+  $('forecast').innerHTML = `<h3>🔮 FLIP FORECAST → ${fc.flipped.toUpperCase()}</h3>
+    <div class="fc-row"><span>Your board</span><b>${fc.mine.atkNow}⚔ → ${fc.mine.atkAfter}⚔</b></div>
+    <div class="fc-row"><span>${esc(state.rival.name.split(',')[0])}</span><b>${fc.theirs.atkNow}⚔ → ${fc.theirs.atkAfter}⚔</b></div>
+    ${fallText ? `<div class="fc-falls">${esc(fallText)}</div>` : ''}
+    <div class="fc-verdict">${fc.verdict} <small>(swing ${fc.swing >= 0 ? '+' : ''}${fc.swing})</small></div>`;
   $('ladder').innerHTML = '<h3>🏆 ECLIPSE LADDER</h3>' + RIVALS.map((r, i) =>
     `<div class="rival-row ${i === state.rivalIndex ? 'now' : ''}"><span>${r.face} ${esc(r.name)}</span>
      <span class="stars">${'★'.repeat(progress.stars[i])}${'☆'.repeat(3 - progress.stars[i])}</span></div>`).join('');
   const featsDone = progress.feats.filter(Boolean).length;
-  $('feats').innerHTML = `<h3>🏅 FEATS ${featsDone}/12</h3><div class="feat-grid">` + FEATS.map((f, i) =>
-    `<div class="feat-row ${progress.feats[i] ? 'done' : ''}"><span>${progress.feats[i] ? '✔' : '○'} ${esc(f)}</span></div>`).join('') + '</div>';
-  $('log').innerHTML = '<h3>📜 DUEL LOG</h3>' + state.log.map((l) => `<div>${esc(l)}</div>`).join('');
+  const nextFeats = FEATS.filter((f, i) => !progress.feats[i]).slice(0, 1);
+  $('feats').innerHTML = `<h3>🏅 FEATS ${featsDone}/12</h3>
+    <div class="feat-bar"><i style="width:${Math.round(featsDone / 12 * 100)}%"></i></div>
+    ${nextFeats.map((f) => `<div class="feat-row"><span>○ Next: ${esc(f)}</span></div>`).join('')}`;
+  $('log').innerHTML = '<h3>📜 DUEL LOG</h3>' + state.log.slice(0, 3).map((l) => `<div>${esc(l)}</div>`).join('');
 }

@@ -150,3 +150,29 @@ export function boardPower(state, side, phase = state.phase) {
   return state[side].board.filter(Boolean)
     .reduce((sum, u) => sum + liveStats(u, phase).atk + Math.max(0, currentHp(u, phase)), 0);
 }
+
+// Flip forecast: exactly what one eclipse flip would do right now — attack
+// totals on both boards, who falls to their frailer face, and a verdict.
+// This turns the named mechanism into a readable, counterable decision.
+export function flipForecast(state, side = 'player') {
+  const flipped = state.phase === 'day' ? 'night' : 'day';
+  const tally = (s) => {
+    const units = state[s].board.filter(Boolean);
+    const atkNow = units.reduce((sum, u) => sum + liveStats(u, state.phase).atk, 0);
+    const atkAfter = units.reduce((sum, u) => sum + liveStats(u, flipped).atk, 0);
+    const falls = units.filter((u) => {
+      const face = faceOf(u.card, flipped);
+      const hp = face.hp + u.echoBonus + (face.kw === 'echo' ? 1 : 0) - u.damage;
+      return hp <= 0;
+    }).map((u) => u.card.name);
+    const guardsAfter = units.filter((u) => liveStats(u, flipped).kw === 'guard').length;
+    return { atkNow, atkAfter, falls, guardsAfter };
+  };
+  const mine = tally(side);
+  const theirs = tally(other(side));
+  const swing = (boardPower(state, side, flipped) - boardPower(state, side, state.phase))
+    - (boardPower(state, other(side), flipped) - boardPower(state, other(side), state.phase));
+  const verdict = state.flipUsed ? 'FLIP SPENT — next turn'
+    : swing >= 3 ? 'GOOD FLIP ✔' : swing <= -3 ? 'HOLD THE SKY ✖' : 'EVEN TRADE — timing call';
+  return { flipped, mine, theirs, swing, verdict };
+}

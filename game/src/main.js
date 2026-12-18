@@ -109,7 +109,7 @@ function showTitle() {
     <p class="tagline">24 two-faced cards · 5 rivals · 12 feats — flip the eclipse and <b>every power swaps</b>.</p>
     <div class="how">
       <div><b>☀🌙 TWO FACES</b>Each card shows its Day face and Night face. A gentle guard by day may be a venomous striker by night.</div>
-      <div><b>🌑 ONE FLIP</b>Once per turn, flip the whole table. Time it so your board grows and theirs shrinks — wounded cards can die to a frailer face!</div>
+      <div><b>🌑 ONE FLIP, FORECAST FIRST</b>Once per turn, flip the whole table. Hover FLIP: the forecast shows both boards' attack before/after and who falls to a frailer face.</div>
       <div><b>👁 READ INTENT</b>Your rival telegraphs lethal, flips and heavy plays. Counter with GUARDs, shields and your own flip.</div>
     </div>
     <div class="rival-pick">${RIVALS.map((r, i) => `
@@ -147,6 +147,7 @@ function showEndScreen() {
   $('overlay').innerHTML = `<div class="sheet">
     <div class="eclipse-art">${win ? '🏆🌗' : state.over === 'draw' ? '🤝🌗' : '💀🌑'}</div>
     <h2>${win ? 'VICTORY!' : state.over === 'draw' ? 'A DRAWN ECLIPSE' : 'DEFEAT'}</h2>
+    ${win ? `<div class="stars-earned">${'★'.repeat(state.player.hp >= 14 ? 3 : state.player.hp >= 7 ? 2 : 1)}${'☆'.repeat(state.player.hp >= 14 ? 0 : state.player.hp >= 7 ? 1 : 2)}</div>` : ''}
     <p class="tagline">${win
       ? `${esc(state.rival.name)} bows to the duelist who owned both faces of the sky.`
       : `${esc(state.rival.name)} keeps the sky… this time. Flip earlier, guard the lethal.`}</p>
@@ -216,6 +217,9 @@ document.addEventListener('keydown', (event) => {
 });
 
 $('flip-btn').addEventListener('click', doFlip);
+// Hovering/focusing FLIP previews the other face on every card at once.
+for (const [evt, on] of [['mouseenter', true], ['mouseleave', false], ['focus', true], ['blur', false]])
+  $('flip-btn').addEventListener(evt, () => document.body.classList.toggle('preview-flip', on));
 $('end-btn').addEventListener('click', endTurn);
 $('restart-btn').addEventListener('click', () => startDuel(state.rivalIndex));
 $('menu-btn').addEventListener('click', showTitle);
@@ -226,7 +230,11 @@ $('sound-btn').addEventListener('click', () => {
 
 // ---- staged screenshots: real states built through the real rules --------
 function stageShot(kind) {
-  if (kind === 'title') { state = newMatch(4, 11); draw(); showTitle(); return; }
+  if (kind === 'title') {
+    state = newMatch(4, 11);
+    progress.stars = [3, 3, 2, 1, 0]; progress.unlocked = 5;
+    draw(); showTitle(); return;
+  }
   state = newMatch(kind === 'cover' ? 4 : 2, 11);
   const put = (side, slot, id, opts = {}) => {
     const unit = spawn(id, state.phase);
@@ -257,21 +265,35 @@ function stageShot(kind) {
     ui.selectedAttacker = state.player.board[0].uid;
     ui.targetable = new Set(legalTargets(state, 'player').units.map((u) => u.uid));
     draw();
+    const pop = popAt(document.querySelector(`[data-unit="${state.foe.board[1].uid}"]`), '-5', '#ff8f9e', 60000);
+    if (pop) { pop.style.animation = 'none'; pop.style.top = `${parseFloat(pop.style.top) + 58}px`; }
     return;
   }
-  // win / loss sheets over a finished board
-  state.phase = kind === 'win' ? 'night' : 'day';
-  state.turn = 9; state.flips = 4;
-  put('player', 0, 'eclipse-dragon'); put('player', 1, 'solar-knight', { damage: 1 });
-  put('foe', 1, 'briar-boar', { damage: 2 });
-  state.player.hand = ['dawn-fox', 'star-owl'];
-  state.foe.hand = ['cinder-imp'];
+  // win / loss sheets over a finished board — different duels, different numbers
+  if (kind === 'win') {
+    state.phase = 'night'; state.turn = 9; state.flips = 4;
+    put('player', 0, 'eclipse-dragon'); put('player', 1, 'solar-knight', { damage: 1 });
+    put('player', 2, 'mirror-sphinx');
+    put('foe', 1, 'briar-boar', { damage: 2 });
+    state.player.hand = ['dawn-fox', 'star-owl'];
+    state.foe.hand = ['cinder-imp'];
+    state.stats = { played: 11, destroyed: 6, biggestHit: 10, blastKills: 2 };
+    state.foe.hp = 0; state.player.hp = 9; state.over = 'win';
+    progress.stars = [3, 3, 2, 0, 0]; progress.unlocked = 4;
+    progress.feats = [true, true, false, false, true, true, false, false, false, true, false, false];
+  } else {
+    state.phase = 'day'; state.turn = 7; state.flips = 2;
+    put('player', 1, 'thorn-dryad', { damage: 1 });
+    put('foe', 0, 'briar-boar'); put('foe', 1, 'sun-stag'); put('foe', 2, 'nightshade');
+    state.player.hand = ['coin-sprite', 'gloom-bat', 'wave-dancer'];
+    state.foe.hand = ['ember-drake', 'ash-phoenix'];
+    state.stats = { played: 8, destroyed: 3, biggestHit: 6, blastKills: 0 };
+    state.player.hp = 0; state.foe.hp = 6; state.over = 'loss';
+    progress.stars = [3, 3, 0, 0, 0]; progress.unlocked = 3;
+    progress.feats = [true, false, false, false, false, true, false, false, false, false, false, false];
+  }
   state.player.deck = state.player.deck.slice(0, 6);
   state.foe.deck = state.foe.deck.slice(0, 8);
-  state.stats = { played: 11, destroyed: 6, biggestHit: 10, blastKills: 2 };
-  if (kind === 'win') { state.foe.hp = 0; state.player.hp = 9; state.over = 'win'; }
-  else { state.player.hp = 0; state.foe.hp = 6; state.over = 'loss'; }
-  progress.stars = [3, 3, 2, 0, 0]; progress.unlocked = 4;
   draw();
   showEndScreen();
 }

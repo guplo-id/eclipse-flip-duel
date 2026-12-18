@@ -11,6 +11,7 @@ Entry for the [make.fun best card game bounty](https://make.fun/bounty/best-card
 - 🃏 **24 two-faced cards** in 5 suits told apart by colour *and* shape (▲ Ember, ● Tide, ✦ Thorn, ◆ Void, ■ Gilt), each with cost, attack, health and a keyword per face: GUARD, SWIFT, VENOM, MEND, DRAW, BLAST, SHIELD, ECHO.
 - 🌑 **One named mechanism**: once per turn you may flip the whole table from Day to Night or back. Time it so your board grows while theirs shrinks — a wounded card can even die when its frailer face turns up.
 - 👁 **Readable rival intent**: lethal warnings, planned flips and heavy plays are telegraphed so you can counter with guards, shields and flip timing.
+- 🔮 **Flip forecast**: hovering FLIP previews the other face on every card, and the forecast panel shows both boards' attack before/after, who falls to a frailer face, and a GOOD FLIP / HOLD verdict — every flip is a calculated decision.
 - ⚔️ **5-rival ladder** from Pippa the Lamplighter to Selene, Eclipse Queen, with 15 ladder stars and 12 feats to chase, saved between visits.
 - 🔊 Synthesized sound, card flip/deal animations, damage popups and spark bursts — no assets, no network, plain static files.
 

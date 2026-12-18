@@ -1,8 +1,8 @@
 // Juice: floating damage numbers, spark bursts, table shake. DOM only.
 const fx = () => document.getElementById('fx');
 
-export function popAt(el, text, colour = '#ff8f9e') {
-  if (!el) return;
+export function popAt(el, text, colour = '#ff8f9e', holdMs = 1150) {
+  if (!el) return null;
   const r = el.getBoundingClientRect();
   const pop = document.createElement('div');
   pop.className = 'pop';
@@ -11,7 +11,8 @@ export function popAt(el, text, colour = '#ff8f9e') {
   pop.style.left = `${r.left + r.width / 2 - 20}px`;
   pop.style.top = `${r.top + 6}px`;
   fx().appendChild(pop);
-  setTimeout(() => pop.remove(), 1150);
+  setTimeout(() => pop.remove(), holdMs);
+  return pop;
 }
 
 export function burstAt(el, colour = '#ffc94d', count = 16) {
