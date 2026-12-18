@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eclipse Flip — 24 two-faced cards, 5 rivals, 12 feats</title>
+<link rel="stylesheet" href="css/table.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/screens.css">
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<main id="app">
+  <section id="table" aria-label="Eclipse Flip duel table">
+    <header id="rival-bar" class="hero-bar"></header>
+    <div id="rival-board" class="board-row" aria-label="Rival board"></div>
+    <div id="eclipse-strip">
+      <div id="phase-label"></div>
+      <button id="flip-btn" type="button" title="Flip every card on the table (F)"></button>
+      <div id="turn-label"></div>
+    </div>
+    <div id="player-board" class="board-row" aria-label="Your board"></div>
+    <footer id="player-bar" class="hero-bar"></footer>
+    <div id="hand" aria-label="Your hand"></div>
+  </section>
+  <aside id="side">
+    <div id="brand">
+      <h1>ECLIPSE<span>FLIP</span></h1>
+      <p>Every card has a Day face and a Night face.<br><b>Flip the eclipse — every power swaps.</b></p>
+      <div id="inventory"></div>
+    </div>
+    <div id="intent" class="panel"></div>
+    <div id="ladder" class="panel"></div>
+    <div id="feats" class="panel"></div>
+    <div id="log" class="panel" aria-live="polite"></div>
+    <div id="controls">
+      <button id="end-btn" type="button">End turn ⏎</button>
+      <button id="restart-btn" type="button">Restart</button>
+      <button id="menu-btn" type="button">Rivals</button>
+      <button id="sound-btn" type="button">Sound on</button>
+    </div>
+    <p id="hint">Click a card, then a glowing slot or target. Keys 1–7 pick a card · F flips · E ends turn.</p>
+  </aside>
+</main>
+<div id="overlay"></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="test-result" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
